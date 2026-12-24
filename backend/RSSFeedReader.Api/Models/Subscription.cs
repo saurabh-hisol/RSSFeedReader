@@ -1,0 +1,8 @@
+namespace RSSFeedReader.Api.Models;
+
+public sealed class Subscription
+{
+    public Guid Id { get; init; } = Guid.NewGuid();
+
+    public required string Url { get; init; }
+}

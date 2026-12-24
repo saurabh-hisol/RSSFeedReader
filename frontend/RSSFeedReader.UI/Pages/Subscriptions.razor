@@ -1,0 +1,102 @@
+@page "/"
+@inject SubscriptionService SubscriptionService
+
+<PageTitle>Subscriptions</PageTitle>
+
+<h1>Subscriptions</h1>
+
+<form @onsubmit="AddSubscriptionAsync">
+    <label for="subscription-url">Feed URL</label>
+    <input id="subscription-url"
+           @bind="newUrl"
+           placeholder="https://example.com/feed"
+           autocomplete="url" />
+    <button type="submit" disabled="@isSubmitting">Add</button>
+</form>
+
+@if (!string.IsNullOrWhiteSpace(validationMessage))
+{
+    <p role="alert">@validationMessage</p>
+}
+
+@if (isLoading)
+{
+    <p>Loading subscriptions...</p>
+}
+else if (subscriptions.Count == 0)
+{
+    <p>No subscriptions yet.</p>
+}
+else
+{
+    <ul>
+        @foreach (var subscription in subscriptions)
+        {
+            <li>@subscription.Url</li>
+        }
+    </ul>
+}
+
+@code {
+    private readonly List<SubscriptionDto> subscriptions = [];
+    private string newUrl = string.Empty;
+    private string? validationMessage;
+    private bool isLoading = true;
+    private bool isSubmitting;
+
+    protected override async Task OnInitializedAsync()
+    {
+        await LoadSubscriptionsAsync();
+    }
+
+    private async Task LoadSubscriptionsAsync()
+    {
+        isLoading = true;
+        validationMessage = null;
+
+        try
+        {
+            subscriptions.Clear();
+            subscriptions.AddRange(await SubscriptionService.GetAllAsync());
+        }
+        catch (HttpRequestException)
+        {
+            validationMessage = "Could not load subscriptions.";
+        }
+        finally
+        {
+            isLoading = false;
+        }
+    }
+
+    private async Task AddSubscriptionAsync()
+    {
+        if (string.IsNullOrWhiteSpace(newUrl))
+        {
+            validationMessage = "Enter a subscription URL.";
+            return;
+        }
+
+        isSubmitting = true;
+        validationMessage = null;
+
+        try
+        {
+            await SubscriptionService.AddAsync(newUrl);
+            newUrl = string.Empty;
+            await LoadSubscriptionsAsync();
+        }
+        catch (InvalidOperationException)
+        {
+            validationMessage = "The subscription could not be added.";
+        }
+        catch (HttpRequestException)
+        {
+            validationMessage = "Could not reach the subscription service.";
+        }
+        finally
+        {
+            isSubmitting = false;
+        }
+    }
+}
